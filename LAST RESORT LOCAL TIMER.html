@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MVP Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f2f2f7; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { border:1px solid #ccc; padding:10px; vertical-align:top; }
+    th { background:#e6e6f0; }
+    .red { color:#c0392b; font-weight:bold; }
+    .green { color:#27ae60; font-weight:bold; }
+    .muted { color:#999; font-style:italic; }
+    input { width:70px; }
+  </style>
+</head>
+<body>
+
+<h2>LAST RESORT MVP Tracker</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>MVP Info</th>
+      <th>Next Spawn Time</th>
+      <th>Update Spawn Time</th>
+    </tr>
+  </thead>
+  <tbody id="mvpTable"></tbody>
+</table>
+
+<script>
+const mvps = [
+  { name:'Mistress', min:60, max:180 },
+  { name:'Orc Lord', min:60, max:180 },
+  { name:'Drake', min:60, max:180 },
+  { name:'Orc Hero', min:60, max:180 },
+  { name:'Phreeoni', min:60, max:180 },
+  { name:'Stormy Knight', min:60, max:180 },
+  { name:'Doppelganger', min:60, max:180 },
+  { name:'Osiris', min:60, max:180 },
+  { name:'Maya', min:60, max:180 },
+  { name:'Dark Lord', min:60, max:90 },
+  { name:'Eddga', min:60, max:90 },
+  { name:'Baphomet Maze', min:60, max:70 },
+  { name:'Baphomet GH', min:60, max:70 }
+];
+
+// Do NOT auto-start timers
+mvps.forEach(mvp => mvp.lastDeath = null);
+
+function getNextSpawn(mvp) {
+  if (!mvp.lastDeath) return Infinity;
+  return mvp.lastDeath + mvp.min * 60000;
+}
+
+function getSpawnText(mvp) {
+  if (!mvp.lastDeath) return '<span class="muted">????</span>';
+
+  const now = Date.now();
+  const minSpawn = mvp.lastDeath + mvp.min * 60000;
+  const maxSpawn = mvp.lastDeath + mvp.max * 60000;
+
+  const minDiff = Math.round((minSpawn - now) / 60000);
+  const maxDiff = Math.round((maxSpawn - now) / 60000);
+
+  // Before min spawn
+  if (now < minSpawn) {
+    return `from <span class="red">${minDiff}</span> to <span class="green">${maxDiff}</span> minutes from now`;
+  }
+
+  // Between min and max spawn
+  if (now >= minSpawn && now <= maxSpawn) {
+    return `from <span class="red">0</span> to <span class="green">${maxDiff}</span> minutes from now`;
+  }
+
+  // After max spawn
+  const ago = Math.round((now - maxSpawn) / 60000);
+  return `<span class="red">${ago} minutes ago</span>`;
+}
+
+function render() {
+  const tbody = document.getElementById('mvpTable');
+  tbody.innerHTML = '';
+
+  mvps.sort((a,b) => getNextSpawn(a) - getNextSpawn(b));
+
+  mvps.forEach(mvp => {
+    const tr = document.createElement('tr');
+
+    tr.innerHTML = `
+      <td><b>${mvp.name}</b><br>Spawn Time: ${mvp.min}~${mvp.max} minutes</td>
+      <td class="spawnText">${getSpawnText(mvp)}</td>
+      <td>
+        MVP died <input type="number" min="0" value="0"> minutes ago
+        <button class="update">Update</button>
+        <button class="reset">Reset</button>
+      </td>`;
+
+    tr.querySelector('.update').onclick = () => {
+      const mins = parseInt(tr.querySelector('input').value || 0);
+      mvp.lastDeath = Date.now() - mins * 60000;
+      render();
+    };
+
+    tr.querySelector('.reset').onclick = () => {
+      mvp.lastDeath = null;
+      tr.querySelector('input').value = 0;
+      render();
+    };
+
+    tbody.appendChild(tr);
+  });
+}
+
+// Initial render
+render();
+
+// Update every second for live countdown
+setInterval(() => {
+  document.querySelectorAll('.spawnText').forEach((td, i) => {
+    td.innerHTML = getSpawnText(mvps[i]);
+  });
+}, 1000);
+</script>
+
+</body>
+</html>
